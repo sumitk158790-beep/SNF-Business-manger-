@@ -1,0 +1,474 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isValidUnit(u) {
+      return u is string && u in ['KG', 'BOX'];
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'sumitk158790@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isActiveEmployee() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/employees/$(request.auth.uid))
+        && get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.active == true;
+    }
+
+    function isStaff() {
+      return isAdmin() || isActiveEmployee();
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'defaultUnit', 'compactReceipts', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'phoneNumber', 'defaultUnit', 'compactReceipts', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 20))
+        && isValidUnit(data.defaultUnit)
+        && data.compactReceipts is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmployeeMarker(data) {
+      return data.keys().hasAll(['displayName', 'phoneNumber', 'active', 'assignedByUid', 'createdAt'])
+        && data.keys().hasOnly(['displayName', 'phoneNumber', 'active', 'assignedByUid', 'createdAt'])
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 80
+        && data.phoneNumber is string && data.phoneNumber.size() >= 8 && data.phoneNumber.size() <= 20
+        && data.active is bool
+        && data.assignedByUid is string && data.assignedByUid.size() >= 1 && data.assignedByUid.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCounter(data) {
+      return data.keys().hasAll(['lastNumber', 'updatedAt'])
+        && data.keys().hasOnly(['lastNumber', 'updatedAt'])
+        && data.lastNumber is int && data.lastNumber >= 1
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['name', 'businessType', 'phone', 'marketArea', 'totalPurchase', 'totalPaid', 'outstandingDue', 'creditLimit', 'status', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'shopName', 'businessType', 'phone', 'address', 'marketArea', 'totalPurchase', 'totalPaid', 'outstandingDue', 'creditLimit', 'status', 'lastBillDate', 'whatsappConsent', 'smsConsent', 'consentUpdatedAt', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && (!('shopName' in data) || (data.shopName is string && data.shopName.size() <= 100))
+        && data.businessType is string && data.businessType.size() >= 2 && data.businessType.size() <= 60
+        && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20
+        && (!('address' in data) || (data.address is string && data.address.size() <= 180))
+        && data.marketArea is string && data.marketArea.size() >= 2 && data.marketArea.size() <= 80
+        && data.totalPurchase is number && data.totalPurchase >= 0
+        && data.totalPaid is number && data.totalPaid >= 0
+        && data.outstandingDue is number && data.outstandingDue >= 0
+        && data.creditLimit is number && data.creditLimit >= 0
+        && data.status is string && data.status in ['Clear', 'Due', 'Overdue']
+        && (!('lastBillDate' in data) || (data.lastBillDate is string && data.lastBillDate.size() <= 40))
+        && (!('whatsappConsent' in data) || data.whatsappConsent is bool)
+        && (!('smsConsent' in data) || data.smsConsent is bool)
+        && (!('consentUpdatedAt' in data) || data.consentUpdatedAt is timestamp)
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupplier(data) {
+      return data.keys().hasAll(['name', 'harbor', 'phone', 'primaryCatch', 'payableBalance', 'preferredUnit', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'harbor', 'phone', 'primaryCatch', 'payableBalance', 'preferredUnit', 'lastDelivery', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.harbor is string && data.harbor.size() >= 2 && data.harbor.size() <= 80
+        && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 20
+        && data.primaryCatch is string && data.primaryCatch.size() <= 120
+        && data.payableBalance is number && data.payableBalance >= 0
+        && isValidUnit(data.preferredUnit)
+        && (!('lastDelivery' in data) || (data.lastDelivery is string && data.lastDelivery.size() <= 40))
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFishStock(data) {
+      return data.keys().hasAll(['species', 'grade', 'quantity', 'purchasedQty', 'soldQty', 'unit', 'kgPerBox', 'ratePerUnit', 'coldZone', 'freshness', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['species', 'grade', 'quantity', 'purchasedQty', 'soldQty', 'unit', 'kgPerBox', 'ratePerUnit', 'coldZone', 'freshness', 'updatedByUid', 'updatedAt'])
+        && data.species is string && data.species.size() >= 2 && data.species.size() <= 80
+        && data.grade is string && data.grade.size() <= 80
+        && data.quantity is number && data.quantity >= 0
+        && data.purchasedQty is number && data.purchasedQty >= 0
+        && data.soldQty is number && data.soldQty >= 0
+        && isValidUnit(data.unit)
+        && data.kgPerBox is number && data.kgPerBox > 0 && data.kgPerBox <= 200
+        && data.ratePerUnit is number && data.ratePerUnit >= 0
+        && data.coldZone is string && data.coldZone.size() <= 40
+        && data.freshness is string && data.freshness in ['Fresh Arrival', 'Available', 'Low Stock']
+        && data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPurchase(data) {
+      return data.keys().hasAll(['supplierId', 'supplierName', 'purchaseRef', 'arrivalDate', 'itemCount', 'totalAmount', 'createdByUid', 'createdAt'])
+        && data.keys().hasOnly(['supplierId', 'supplierName', 'stockId', 'species', 'quantity', 'unit', 'ratePerUnit', 'purchaseRef', 'arrivalDate', 'itemCount', 'totalAmount', 'createdByUid', 'createdAt'])
+        && data.supplierId is string && isValidId(data.supplierId)
+        && data.supplierName is string && data.supplierName.size() >= 2 && data.supplierName.size() <= 100
+        && (!('stockId' in data) || (data.stockId is string && isValidId(data.stockId)))
+        && (!('species' in data) || (data.species is string && data.species.size() <= 80))
+        && (!('quantity' in data) || (data.quantity is number && data.quantity > 0))
+        && (!('unit' in data) || isValidUnit(data.unit))
+        && (!('ratePerUnit' in data) || (data.ratePerUnit is number && data.ratePerUnit >= 0))
+        && data.purchaseRef is string && data.purchaseRef.size() >= 2 && data.purchaseRef.size() <= 40
+        && data.arrivalDate is string && data.arrivalDate.size() <= 40
+        && data.itemCount is number && data.itemCount >= 1
+        && data.totalAmount is number && data.totalAmount > 0
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBill(data) {
+      return data.keys().hasAll(['invoiceNo', 'customerId', 'customerName', 'customerPhone', 'customerArea', 'paymentMode', 'paymentStatus', 'totalAmount', 'paidAmount', 'itemCount', 'createdByName', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['invoiceNo', 'customerId', 'customerName', 'customerPhone', 'customerArea', 'paymentMode', 'paymentStatus', 'totalAmount', 'paidAmount', 'itemCount', 'notes', 'createdByName', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.invoiceNo is string && data.invoiceNo.size() >= 3 && data.invoiceNo.size() <= 40
+        && data.customerId is string && isValidId(data.customerId)
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
+        && data.customerPhone is string && data.customerPhone.size() <= 20
+        && data.customerArea is string && data.customerArea.size() <= 80
+        && data.paymentMode is string && data.paymentMode in ['Cash', 'UPI', 'Bank Transfer', 'Credit']
+        && data.paymentStatus is string && data.paymentStatus in ['Paid', 'Partial', 'Credit']
+        && data.totalAmount is number && data.totalAmount >= 0
+        && data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= data.totalAmount
+        && data.itemCount is number && data.itemCount >= 1
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 240))
+        && data.createdByName is string && data.createdByName.size() <= 80
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBillItem(data) {
+      return data.keys().hasAll(['stockId', 'species', 'qty', 'unit', 'rate', 'lineTotal'])
+        && data.keys().hasOnly(['stockId', 'species', 'qty', 'unit', 'rate', 'lineTotal'])
+        && data.stockId is string && isValidId(data.stockId)
+        && data.species is string && data.species.size() >= 2 && data.species.size() <= 80
+        && data.qty is number && data.qty > 0
+        && isValidUnit(data.unit)
+        && data.rate is number && data.rate >= 0
+        && data.lineTotal is number && data.lineTotal >= 0;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll(['partyName', 'partyType', 'invoiceRef', 'amount', 'mode', 'recordedByName', 'recordedByUid', 'createdAt'])
+        && data.keys().hasOnly(['customerId', 'partyName', 'partyType', 'invoiceRef', 'amount', 'mode', 'recordedByName', 'recordedByUid', 'createdAt'])
+        && (!('customerId' in data) || (data.customerId is string && data.customerId.size() <= 128))
+        && data.partyName is string && data.partyName.size() >= 2 && data.partyName.size() <= 100
+        && data.partyType is string && data.partyType in ['Customer', 'Supplier']
+        && data.invoiceRef is string && data.invoiceRef.size() >= 1 && data.invoiceRef.size() <= 40
+        && data.amount is number && data.amount > 0
+        && data.mode is string && data.mode in ['Cash', 'UPI', 'Bank Transfer']
+        && data.recordedByName is string && data.recordedByName.size() <= 80
+        && data.recordedByUid is string && data.recordedByUid.size() >= 1 && data.recordedByUid.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['title', 'category', 'amount', 'paidTo', 'mode', 'createdByUid', 'createdAt'])
+        && data.keys().hasOnly(['title', 'description', 'category', 'amount', 'expenseDate', 'paidTo', 'mode', 'createdByUid', 'updatedByUid', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && (!('description' in data) || (data.description is string && data.description.size() <= 240))
+        && data.category is string && data.category in ['Transport', 'Labour', 'Ice', 'Electricity', 'Packing', 'Other', 'Ice & Cold Storage', 'Loading Labor', 'Fuel', 'Market Fee', 'Packaging']
+        && data.amount is number && data.amount > 0
+        && (!('expenseDate' in data) || (data.expenseDate is string && data.expenseDate.size() <= 20))
+        && data.paidTo is string && data.paidTo.size() <= 80
+        && data.mode is string && data.mode in ['Cash', 'UPI', 'Bank Transfer']
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && (!('updatedByUid' in data) || (data.updatedByUid is string && data.updatedByUid.size() <= 128))
+        && data.createdAt is timestamp
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['action', 'entityType', 'entityId', 'summary', 'actorUid', 'actorName', 'actorRole', 'createdAt'])
+        && data.keys().hasOnly(['action', 'entityType', 'entityId', 'summary', 'previousValue', 'newValue', 'actorUid', 'actorName', 'actorRole', 'createdAt'])
+        && data.action is string && data.action in ['expense_created', 'expense_updated', 'bill_created', 'payment_recorded', 'purchase_recorded', 'stock_config_updated', 'company_settings_updated', 'notification_settings_updated']
+        && data.entityType is string && data.entityType in ['expense', 'bill', 'payment', 'purchase', 'stock', 'company_settings', 'notification_settings']
+        && data.entityId is string && data.entityId.size() >= 1 && data.entityId.size() <= 128
+        && data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 240
+        && (!('previousValue' in data) || (data.previousValue is string && data.previousValue.size() <= 240))
+        && (!('newValue' in data) || (data.newValue is string && data.newValue.size() <= 240))
+        && data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128
+        && data.actorName is string && data.actorName.size() <= 80
+        && data.actorRole is string && data.actorRole in ['admin', 'employee']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCompanySettings(data) {
+      return data.keys().hasAll(['companyName', 'brandName', 'phone', 'address', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['companyName', 'brandName', 'phone', 'address', 'email', 'gstNumber', 'footerNote', 'logoDataUrl', 'updatedByUid', 'updatedAt'])
+        && data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 100
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 30
+        && data.phone is string && data.phone.size() <= 30
+        && data.address is string && data.address.size() <= 220
+        && (!('email' in data) || (data.email is string && data.email.size() <= 100))
+        && (!('gstNumber' in data) || (data.gstNumber is string && data.gstNumber.size() <= 40))
+        && (!('footerNote' in data) || (data.footerNote is string && data.footerNote.size() <= 200))
+        && (!('logoDataUrl' in data) || (data.logoDataUrl is string && data.logoDataUrl.size() <= 350000 && (data.logoDataUrl == '' || data.logoDataUrl.matches('^data:image/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$'))))
+        && data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotificationSettings(data) {
+      return data.keys().hasAll(['whatsappEnabled', 'smsEnabled', 'events', 'templates', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['whatsappEnabled', 'smsEnabled', 'events', 'templates', 'updatedByUid', 'updatedAt'])
+        && data.whatsappEnabled is bool
+        && data.smsEnabled is bool
+        && data.events is map
+        && data.events.keys().hasOnly(['invoice_share', 'order_confirmation', 'order_status', 'payment_reminder', 'payment_confirmation'])
+        && data.templates is map
+        && data.templates.keys().hasOnly(['invoice_share', 'order_confirmation', 'order_status', 'payment_reminder', 'payment_confirmation'])
+        && data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotificationLog(data) {
+      return data.keys().hasAll(['channel', 'eventType', 'customerName', 'recipientPhone', 'messagePreview', 'status', 'consentVerified', 'sentByUid', 'sentByName', 'createdAt'])
+        && data.keys().hasOnly(['channel', 'eventType', 'customerId', 'customerName', 'recipientPhone', 'invoiceRef', 'messagePreview', 'status', 'provider', 'providerMessageId', 'errorReason', 'consentVerified', 'sentByUid', 'sentByName', 'createdAt'])
+        && data.channel is string && data.channel in ['whatsapp', 'sms']
+        && data.eventType is string && data.eventType in ['invoice_share', 'order_confirmation', 'order_status', 'payment_reminder', 'payment_confirmation']
+        && (!('customerId' in data) || (data.customerId is string && data.customerId.size() <= 128))
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100
+        && data.recipientPhone is string && data.recipientPhone.size() >= 8 && data.recipientPhone.size() <= 24
+        && (!('invoiceRef' in data) || (data.invoiceRef is string && data.invoiceRef.size() <= 40))
+        && data.messagePreview is string && data.messagePreview.size() >= 1 && data.messagePreview.size() <= 400
+        && data.status is string && data.status in ['accepted_by_provider', 'manual_shared', 'not_configured', 'failed', 'blocked_no_consent']
+        && (!('provider' in data) || (data.provider is string && data.provider.size() <= 60))
+        && (!('providerMessageId' in data) || (data.providerMessageId is string && data.providerMessageId.size() <= 120))
+        && (!('errorReason' in data) || (data.errorReason is string && data.errorReason.size() <= 200))
+        && data.consentVerified is bool
+        && data.sentByUid is string && data.sentByUid.size() >= 1 && data.sentByUid.size() <= 128
+        && data.sentByName is string && data.sentByName.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    // 1. Admin markers — console/Admin-SDK only
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // 2. Employee markers — Admin managed
+    match /employees/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidEmployeeMarker(incoming())
+        && incoming().assignedByUid == request.auth.uid && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(uid) && isValidEmployeeMarker(incoming())
+        && incoming().assignedByUid == existing().assignedByUid && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phoneNumber', 'active']);
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // 3. Private user preferences (no role field allowed)
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(uid) && request.auth.uid == uid
+        && isValidUserProfile(incoming(), uid) && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin())
+        && isValidUserProfile(incoming(), uid) && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phoneNumber', 'defaultUnit', 'compactReceipts', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    // 4. Sequential Billing Counter — monotonic +1 only (prevents duplicate bill numbers)
+    match /counters/{counterId} {
+      allow get: if isStaff() && isValidId(counterId) && counterId == 'billing';
+      allow create: if isStaff() && counterId == 'billing' && isValidCounter(incoming())
+        && incoming().lastNumber == 1 && incoming().updatedAt == request.time;
+      allow update: if isStaff() && counterId == 'billing' && isValidCounter(incoming())
+        && incoming().lastNumber == existing().lastNumber + 1
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['lastNumber', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 5. Customers — Admin full profile control; Employee balance updates strictly via bills/payments
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isAdmin() && isValidId(customerId) && isValidCustomer(incoming())
+        && incoming().createdByUid == request.auth.uid && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(customerId) && isValidCustomer(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'shopName', 'businessType', 'phone', 'address', 'marketArea', 'totalPurchase', 'totalPaid', 'outstandingDue', 'creditLimit', 'status', 'lastBillDate', 'whatsappConsent', 'smsConsent', 'consentUpdatedAt', 'updatedAt'])) ||
+          (isActiveEmployee()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['totalPurchase', 'totalPaid', 'outstandingDue', 'status', 'lastBillDate', 'updatedAt'])
+            && incoming().totalPurchase >= existing().totalPurchase
+            && incoming().totalPaid >= existing().totalPaid)
+        );
+      allow delete: if false; // Never silently delete customers with ledger history
+    }
+
+    // 6. Suppliers — Admin only
+    match /suppliers/{supplierId} {
+      allow get: if isValidId(supplierId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(supplierId) && isValidSupplier(incoming())
+        && incoming().createdByUid == request.auth.uid && incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(supplierId) && isValidSupplier(incoming())
+        && incoming().createdByUid == existing().createdByUid && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'harbor', 'phone', 'primaryCatch', 'payableBalance', 'preferredUnit', 'lastDelivery', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 7. Fish Stock (KG & BOX only) — Admin full control; Employee sale deduction only (cannot raise qty or edit rates/kgPerBox)
+    match /fishStock/{stockId} {
+      allow get: if isValidId(stockId) && isStaff();
+      allow list: if isStaff();
+      allow create: if isAdmin() && isValidId(stockId) && isValidFishStock(incoming())
+        && incoming().updatedByUid == request.auth.uid && incoming().updatedAt == request.time;
+      allow update: if isValidId(stockId) && isValidFishStock(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['species', 'grade', 'quantity', 'purchasedQty', 'soldQty', 'unit', 'kgPerBox', 'ratePerUnit', 'coldZone', 'freshness', 'updatedByUid', 'updatedAt'])) ||
+          (isActiveEmployee()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'soldQty', 'freshness', 'updatedByUid', 'updatedAt'])
+            && incoming().quantity <= existing().quantity
+            && incoming().soldQty >= existing().soldQty)
+        );
+      allow delete: if false;
+    }
+
+    // 8. Purchases — Admin only, NEVER deleted
+    match /purchases/{purchaseId} {
+      allow get: if isValidId(purchaseId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(purchaseId) && isValidPurchase(incoming())
+        && incoming().createdByUid == request.auth.uid && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/suppliers/$(incoming().supplierId));
+      allow update, delete: if false;
+    }
+
+    // 9. Bills — Unique doc ID, NEVER deleted. Employees create & read own only (no edit/delete).
+    match /bills/{billId} {
+      allow get: if isValidId(billId) && (
+        isAdmin() || (isActiveEmployee() && existing().createdByUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isActiveEmployee() && existing().createdByUid == request.auth.uid);
+      allow create: if isStaff() && isValidId(billId) && isValidBill(incoming())
+        && incoming().invoiceNo == billId
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/customers/$(incoming().customerId));
+      allow update: if isAdmin() && isValidId(billId) && isValidBill(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['paymentMode', 'paymentStatus', 'paidAmount', 'notes', 'updatedAt']);
+      allow delete: if false; // Financial records must never be silently deleted
+
+      match /items/{itemId} {
+        allow get: if isValidId(billId) && isValidId(itemId) && (
+          isAdmin() || (isActiveEmployee() && get(/databases/$(database)/documents/bills/$(billId)).data.createdByUid == request.auth.uid)
+        );
+        allow list: if isValidId(billId) && (
+          isAdmin() || (isActiveEmployee() && get(/databases/$(database)/documents/bills/$(billId)).data.createdByUid == request.auth.uid)
+        );
+        allow create: if isStaff() && isValidId(billId) && isValidId(itemId) && isValidBillItem(incoming())
+          && existsAfter(/databases/$(database)/documents/bills/$(billId))
+          && (isAdmin() || getAfter(/databases/$(database)/documents/bills/$(billId)).data.createdByUid == request.auth.uid);
+        allow update, delete: if false; // Immutable invoice line items
+      }
+    }
+
+    // 10. Payments — NEVER deleted. Employees create Customer receipts & read own only.
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && (
+        isAdmin() || (isActiveEmployee() && existing().recordedByUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isActiveEmployee() && existing().recordedByUid == request.auth.uid);
+      allow create: if isStaff() && isValidId(paymentId) && isValidPayment(incoming())
+        && incoming().recordedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (isAdmin() || incoming().partyType == 'Customer');
+      allow update: if isAdmin() && isValidId(paymentId) && isValidPayment(incoming())
+        && incoming().recordedByUid == existing().recordedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['partyName', 'invoiceRef', 'amount', 'mode']);
+      allow delete: if false; // Financial records must never be silently deleted
+    }
+
+    // 11. Expenses — Admin only (can create & edit/correct), NEVER silently deleted
+    match /expenses/{expenseId} {
+      allow get: if isValidId(expenseId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(expenseId) && isValidExpense(incoming())
+        && incoming().createdByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time);
+      allow update: if isAdmin() && isValidId(expenseId) && isValidExpense(incoming())
+        && incoming().createdByUid == existing().createdByUid
+        && incoming().createdAt == existing().createdAt
+        && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'amount', 'expenseDate', 'paidTo', 'mode', 'updatedByUid', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 12. Audit Logs — Immutable append-only financial change history. Admin read-only; Staff append own actions.
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isStaff() && isValidId(logId) && isValidAuditLog(incoming())
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && ((isAdmin() && incoming().actorRole == 'admin') || (!isAdmin() && isActiveEmployee() && incoming().actorRole == 'employee' && incoming().action in ['bill_created', 'payment_recorded']));
+      allow update, delete: if false;
+    }
+
+    // 13. Company Settings (logo + details for all invoices) — Staff read; Admin write only; zero delete.
+    match /companySettings/{docId} {
+      allow get: if isStaff() && docId == 'profile';
+      allow list: if false;
+      allow create, update: if isAdmin() && docId == 'profile' && isValidCompanySettings(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 14. Notification Settings (toggles + templates, NO secrets) — Staff read; Admin write only.
+    match /notificationSettings/{docId} {
+      allow get: if isStaff() && docId == 'config';
+      allow list: if false;
+      allow create, update: if isAdmin() && docId == 'config' && isValidNotificationSettings(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 15. Notification Logs — Immutable dispatch/share history. Admin reads all; Employee reads own.
+    match /notificationLogs/{logId} {
+      allow get: if isValidId(logId) && (isAdmin() || (isActiveEmployee() && existing().sentByUid == request.auth.uid));
+      allow list: if isAdmin() || (isActiveEmployee() && existing().sentByUid == request.auth.uid);
+      allow create: if isStaff() && isValidId(logId) && isValidNotificationLog(incoming())
+        && incoming().sentByUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

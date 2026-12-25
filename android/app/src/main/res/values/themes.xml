@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.SNFBusinessManager" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/snf_royal_blue</item>
+        <item name="colorPrimaryVariant">@color/snf_navy</item>
+        <item name="colorOnPrimary">@color/snf_white</item>
+        <item name="colorSecondary">@color/snf_gold</item>
+        <item name="colorOnSecondary">@color/snf_navy_deep</item>
+        <item name="android:statusBarColor">@color/snf_navy_deep</item>
+        <item name="android:navigationBarColor">@color/snf_navy_deep</item>
+        <item name="android:windowBackground">@color/snf_navy</item>
+    </style>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "SNF Business Manager",
+  "description": "SUGA NATIONAL FISH (SNF) — Phase 1 mobile business operations UI for wholesale fish trading, stock (KG & BOX), billing, invoices, payments, expenses, and reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-snf-navy-950: #061021;
+  --color-snf-navy-900: #0B1B36;
+  --color-snf-navy-800: #11274B;
+  --color-snf-navy-700: #183666;
+  --color-snf-royal-700: #154090;
+  --color-snf-royal-600: #1D4ED8;
+  --color-snf-royal-500: #2563EB;
+  --color-snf-gold-600: #A8822A;
+  --color-snf-gold-500: #C69D3F;
+  --color-snf-gold-400: #D8B45B;
+  --color-snf-gold-300: #EAD08B;
+  --color-snf-canvas: #F3F5F9;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.phone-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.phone-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.phone-scroll::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.14);
+  border-radius: 999px;
+}
+.phone-scroll-dark::-webkit-scrollbar {
+  width: 4px;
+}
+.phone-scroll-dark::-webkit-scrollbar-track {
+  background: transparent;
+}
+.phone-scroll-dark::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    color: #0b1b36 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #snf-printable-invoice,
+  #snf-printable-invoice * {
+    visibility: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  #snf-printable-invoice {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 190mm !important;
+    margin: 0 auto !important;
+    border-radius: 12px !important;
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  aside,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+}

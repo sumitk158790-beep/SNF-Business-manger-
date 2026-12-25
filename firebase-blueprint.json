@@ -1,0 +1,348 @@
+{
+  "entities": {
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Console-assigned marker document granting Admin access.",
+      "type": "object",
+      "properties": {
+        "assignedAt": { "type": "string", "format": "date-time" },
+        "note": { "type": "string", "maxLength": 120 }
+      }
+    },
+    "EmployeeMarker": {
+      "title": "EmployeeMarker",
+      "description": "Admin-assigned marker document granting Employee permissions.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "phoneNumber": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "active": { "type": "boolean" },
+        "assignedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["displayName", "phoneNumber", "active", "assignedByUid", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private staff preferences. Cannot grant elevated roles.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "phoneNumber": { "type": "string", "maxLength": 20 },
+        "defaultUnit": { "type": "string", "enum": ["KG", "BOX"] },
+        "compactReceipts": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "defaultUnit", "compactReceipts", "createdAt", "updatedAt"]
+    },
+    "BillingCounter": {
+      "title": "BillingCounter",
+      "description": "Monotonic sequential counter guaranteeing unique invoice numbers.",
+      "type": "object",
+      "properties": {
+        "lastNumber": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["lastNumber", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Wholesale buyer with shop name, address, mobile, and live purchase/payment totals.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "shopName": { "type": "string", "maxLength": 100 },
+        "businessType": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "address": { "type": "string", "maxLength": 180 },
+        "marketArea": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "totalPurchase": { "type": "number" },
+        "totalPaid": { "type": "number" },
+        "outstandingDue": { "type": "number" },
+        "creditLimit": { "type": "number" },
+        "status": { "type": "string", "enum": ["Clear", "Due", "Overdue"] },
+        "lastBillDate": { "type": "string", "maxLength": 40 },
+        "whatsappConsent": { "type": "boolean" },
+        "smsConsent": { "type": "boolean" },
+        "consentUpdatedAt": { "type": "string", "format": "date-time" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "businessType", "phone", "marketArea", "totalPurchase", "totalPaid", "outstandingDue", "creditLimit", "status", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Harbor boat owner or cold-storage vendor. Admin access only.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "harbor": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "primaryCatch": { "type": "string", "maxLength": 120 },
+        "payableBalance": { "type": "number" },
+        "preferredUnit": { "type": "string", "enum": ["KG", "BOX"] },
+        "lastDelivery": { "type": "string", "maxLength": 40 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "harbor", "phone", "primaryCatch", "payableBalance", "preferredUnit", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "FishStock": {
+      "title": "FishStock",
+      "description": "Fish inventory strictly in KG or BOX with configurable kgPerBox plus purchased/sold/available tracking.",
+      "type": "object",
+      "properties": {
+        "species": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "grade": { "type": "string", "maxLength": 80 },
+        "quantity": { "type": "number" },
+        "purchasedQty": { "type": "number" },
+        "soldQty": { "type": "number" },
+        "unit": { "type": "string", "enum": ["KG", "BOX"] },
+        "kgPerBox": { "type": "number" },
+        "ratePerUnit": { "type": "number" },
+        "coldZone": { "type": "string", "maxLength": 40 },
+        "freshness": { "type": "string", "enum": ["Fresh Arrival", "Available", "Low Stock"] },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["species", "grade", "quantity", "purchasedQty", "soldQty", "unit", "kgPerBox", "ratePerUnit", "coldZone", "freshness", "updatedByUid", "updatedAt"]
+    },
+    "Purchase": {
+      "title": "Purchase",
+      "description": "Immutable inward supplier purchase record tied atomically to stock increment. Admin only.",
+      "type": "object",
+      "properties": {
+        "supplierId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "supplierName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "stockId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "species": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string", "enum": ["KG", "BOX"] },
+        "ratePerUnit": { "type": "number" },
+        "purchaseRef": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "arrivalDate": { "type": "string", "maxLength": 40 },
+        "itemCount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["supplierId", "supplierName", "purchaseRef", "arrivalDate", "itemCount", "totalAmount", "createdByUid", "createdAt"]
+    },
+    "Bill": {
+      "title": "Bill",
+      "description": "Sales invoice with unique sequential ID. Never deleted. Employees create & read own only.",
+      "type": "object",
+      "properties": {
+        "invoiceNo": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "customerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "customerPhone": { "type": "string", "maxLength": 20 },
+        "customerArea": { "type": "string", "maxLength": 80 },
+        "paymentMode": { "type": "string", "enum": ["Cash", "UPI", "Bank Transfer", "Credit"] },
+        "paymentStatus": { "type": "string", "enum": ["Paid", "Partial", "Credit"] },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "itemCount": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 240 },
+        "createdByName": { "type": "string", "maxLength": 80 },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["invoiceNo", "customerId", "customerName", "customerPhone", "customerArea", "paymentMode", "paymentStatus", "totalAmount", "paidAmount", "itemCount", "createdByName", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "BillItem": {
+      "title": "BillItem",
+      "description": "Line item under a Bill. Unit is strictly KG or BOX.",
+      "type": "object",
+      "properties": {
+        "stockId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "species": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "qty": { "type": "number" },
+        "unit": { "type": "string", "enum": ["KG", "BOX"] },
+        "rate": { "type": "number" },
+        "lineTotal": { "type": "number" }
+      },
+      "required": ["stockId", "species", "qty", "unit", "rate", "lineTotal"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Immutable payment ledger record. Never deleted. Linked to customerId for history.",
+      "type": "object",
+      "properties": {
+        "customerId": { "type": "string", "maxLength": 128 },
+        "partyName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "partyType": { "type": "string", "enum": ["Customer", "Supplier"] },
+        "invoiceRef": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "amount": { "type": "number" },
+        "mode": { "type": "string", "enum": ["Cash", "UPI", "Bank Transfer"] },
+        "recordedByName": { "type": "string", "maxLength": 80 },
+        "recordedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["partyName", "partyType", "invoiceRef", "amount", "mode", "recordedByName", "recordedByUid", "createdAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Operational daily business expense. Admin only with editable corrections logged to auditLogs.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 240 },
+        "category": { "type": "string", "enum": ["Transport", "Labour", "Ice", "Electricity", "Packing", "Other"] },
+        "amount": { "type": "number" },
+        "expenseDate": { "type": "string", "maxLength": 20 },
+        "paidTo": { "type": "string", "maxLength": 80 },
+        "mode": { "type": "string", "enum": ["Cash", "UPI", "Bank Transfer"] },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "amount", "expenseDate", "paidTo", "mode", "createdByUid", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable financial change audit trail. Staff append-only; Admin read-only; never edited or deleted.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "enum": ["expense_created", "expense_updated", "bill_created", "payment_recorded", "purchase_recorded", "stock_config_updated", "company_settings_updated", "notification_settings_updated"] },
+        "entityType": { "type": "string", "enum": ["expense", "bill", "payment", "purchase", "stock", "company_settings", "notification_settings"] },
+        "entityId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "previousValue": { "type": "string", "maxLength": 240 },
+        "newValue": { "type": "string", "maxLength": 240 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 80 },
+        "actorRole": { "type": "string", "enum": ["admin", "employee"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "entityType", "entityId", "summary", "actorUid", "actorName", "actorRole", "createdAt"]
+    },
+    "CompanySettings": {
+      "title": "CompanySettings",
+      "description": "Shared company identity and uploaded logo displayed on every bill, PDF, and printed invoice. Staff read-only; Admin write-only.",
+      "type": "object",
+      "properties": {
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "address": { "type": "string", "maxLength": 220 },
+        "email": { "type": "string", "maxLength": 100 },
+        "gstNumber": { "type": "string", "maxLength": 40 },
+        "footerNote": { "type": "string", "maxLength": 200 },
+        "logoDataUrl": { "type": "string", "maxLength": 350000 },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyName", "brandName", "phone", "address", "updatedByUid", "updatedAt"]
+    },
+    "NotificationSettings": {
+      "title": "NotificationSettings",
+      "description": "Admin-managed WhatsApp/SMS enable toggles, event selections, and message templates (no API secrets).",
+      "type": "object",
+      "properties": {
+        "whatsappEnabled": { "type": "boolean" },
+        "smsEnabled": { "type": "boolean" },
+        "events": { "type": "object" },
+        "templates": { "type": "object" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["whatsappEnabled", "smsEnabled", "events", "templates", "updatedByUid", "updatedAt"]
+    },
+    "NotificationLog": {
+      "title": "NotificationLog",
+      "description": "Immutable history of WhatsApp/SMS share and dispatch attempts with honest provider status.",
+      "type": "object",
+      "properties": {
+        "channel": { "type": "string", "enum": ["whatsapp", "sms"] },
+        "eventType": { "type": "string", "enum": ["invoice_share", "order_confirmation", "order_status", "payment_reminder", "payment_confirmation"] },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "recipientPhone": { "type": "string", "minLength": 8, "maxLength": 24 },
+        "invoiceRef": { "type": "string", "maxLength": 40 },
+        "messagePreview": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "status": { "type": "string", "enum": ["accepted_by_provider", "manual_shared", "not_configured", "failed", "blocked_no_consent"] },
+        "provider": { "type": "string", "maxLength": 60 },
+        "providerMessageId": { "type": "string", "maxLength": 120 },
+        "errorReason": { "type": "string", "maxLength": 200 },
+        "consentVerified": { "type": "boolean" },
+        "sentByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sentByName": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["channel", "eventType", "customerName", "recipientPhone", "messagePreview", "status", "consentVerified", "sentByUid", "sentByName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Server/Console-managed admin role markers."
+    },
+    "/employees/{uid}": {
+      "schema": { "$ref": "#/entities/EmployeeMarker" },
+      "description": "Admin-managed active employee markers."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user preferences."
+    },
+    "/counters/{counterId}": {
+      "schema": { "$ref": "#/entities/BillingCounter" },
+      "description": "Monotonic sequential invoice counter guaranteeing unique bill numbers."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Wholesale buyers with live purchase/payment/balance tracking."
+    },
+    "/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Harbor suppliers directory. Admin only."
+    },
+    "/fishStock/{stockId}": {
+      "schema": { "$ref": "#/entities/FishStock" },
+      "description": "Cold-room stock (KG/BOX only) tracking purchased, sold, available, and kgPerBox."
+    },
+    "/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/Purchase" },
+      "description": "Immutable supplier purchase records. Admin only."
+    },
+    "/bills/{billId}": {
+      "schema": { "$ref": "#/entities/Bill" },
+      "description": "Immutable-deletion sales invoices keyed by unique invoice number."
+    },
+    "/bills/{billId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/BillItem" },
+      "description": "Line items under a bill (KG or BOX only)."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/Payment" },
+      "description": "Immutable-deletion payments ledger linked to customerId."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Operational expenses with Admin correction support. Admin only."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable append-only audit trail for financial and stock changes."
+    },
+    "/companySettings/{docId}": {
+      "schema": { "$ref": "#/entities/CompanySettings" },
+      "description": "Single shared profile document (docId: profile) holding company details and uploaded logo."
+    },
+    "/notificationSettings/{docId}": {
+      "schema": { "$ref": "#/entities/NotificationSettings" },
+      "description": "Admin-managed WhatsApp/SMS toggles and templates (docId: config)."
+    },
+    "/notificationLogs/{logId}": {
+      "schema": { "$ref": "#/entities/NotificationLog" },
+      "description": "Immutable notification dispatch and manual share history."
+    }
+  }
+}

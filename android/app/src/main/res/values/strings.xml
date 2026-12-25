@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SNF Business Manager</string>
+    <string name="brand_header">SUGA NATIONAL FISH · SNF</string>
+    <string name="print_button">Print</string>
+    <string name="offline_title">Connection Unavailable</string>
+    <string name="offline_no_network">Please check your mobile data or Wi-Fi connection and try again.</string>
+    <string name="retry_button">Retry Connection</string>
+    <string name="error_no_file_picker">No file picker app found on this device.</string>
+    <string name="error_no_app_for_link">No app installed to open this link.</string>
+    <string name="error_https_required">App URL must use HTTPS for secure access.</string>
+    <string name="download_started">Downloading %1$s…</string>
+    <string name="download_use_print_hint">For in-app PDF/Excel exports on Android WebView, use Print → Save as PDF or open SNF in Chrome to download.</string>
+</resources>

@@ -1,0 +1,78 @@
+name: Build SNF Android Debug APK
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      snf_app_url:
+        description: "HTTPS URL for SNF Business Manager (leave blank for default)"
+        required: false
+        default: ""
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/android-debug-apk.yml"
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Validate optional URL override
+        env:
+          SNF_APP_URL: ${{ github.event.inputs.snf_app_url }}
+        run: |
+          if [ -n "$SNF_APP_URL" ] && [[ "$SNF_APP_URL" != https://* ]]; then
+            echo "Error: snf_app_url must start with https://" >&2
+            exit 1
+          fi
+
+      - name: Build Debug APK
+        env:
+          SNF_APP_URL: ${{ github.event.inputs.snf_app_url }}
+        run: |
+          if [ -n "$SNF_APP_URL" ]; then
+            gradle assembleDebug -PSNF_APP_URL="$SNF_APP_URL" --no-daemon --stacktrace
+          else
+            gradle assembleDebug --no-daemon --stacktrace
+          fi
+
+      - name: Verify APK exists and record SHA-256
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK"
+          ls -lh "$APK"
+          sha256sum "$APK"
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SNF-Business-Manager-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+

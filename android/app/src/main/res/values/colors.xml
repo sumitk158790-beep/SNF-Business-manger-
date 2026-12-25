@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="snf_navy">#0B1B36</color>
+    <color name="snf_navy_deep">#07142B</color>
+    <color name="snf_royal_blue">#154090</color>
+    <color name="snf_gold">#D8B45B</color>
+    <color name="snf_gold_light">#EAD08B</color>
+    <color name="snf_white">#FFFFFF</color>
+    <color name="snf_slate_muted">#CBD5E1</color>
+</resources>
